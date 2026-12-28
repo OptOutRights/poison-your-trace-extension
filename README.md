@@ -1,6 +1,8 @@
 <div align="center">
 
-<img src="icons/firesnake-512.png" width="96" alt="Poison your Trace" />
+<img src="icons/firesnake-512.png" width="96" alt="Poison your Trace logo when protection is on: a fire snake curled into a ring" title="Protection on" />
+&nbsp;&nbsp;&nbsp;&nbsp;
+<img src="icons/firesnake-off-512.png" width="96" alt="Poison your Trace logo when protection is off: two fire snakes crossed into an X" title="Protection off" />
 
 # Poison your Trace
 

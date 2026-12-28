@@ -3,6 +3,8 @@ node_modules/
 web-ext-artifacts/
 # resized from the 512px sources by scripts/generate-icons.mjs at build time
 icons/firesnake-16.png
+icons/firesnake-off-16.png
+icons/firesnake-off-32.png
 icons/firesnake-32.png
 icons/firesnake-48.png
 icons/firesnake-96.png

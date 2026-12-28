@@ -1,4 +1,4 @@
-// Resize the authored 512px firesnake PNG into the sizes Firefox needs.
+// Resize the authored 512px firesnake PNGs (normal and off state) into the sizes Firefox needs.
 //
 // One full-colour source (icons/firesnake-512.png) drives every slot: the extensions-manager entry
 // (manifest `icons`, 16-96), the address-bar page action (16/32), the toolbar icon's default
@@ -7,13 +7,15 @@
 // PNG in their masthead, sized by CSS.
 //
 // Firefox caches toolbar icons and rasterizes SVGs unevenly at 16px, so shipping pre-rendered PNGs
-// keeps the chrome crisp and cache-clean. The 512px PNG stays the only hand-edited icon asset.
+// keeps the chrome crisp and cache-clean. The 512px PNGs stay the only hand-edited icon assets.
 // Regenerate with `npm run generate-icons`; the build runs this automatically.
 import { readFile, writeFile } from "node:fs/promises";
 import sharp from "sharp";
 
 const SOURCES = [
   { src: "icons/firesnake-512.png", base: "icons/firesnake", sizes: [16, 32, 48, 96] },
+  // Shown in the toolbar and the address bar while no protection is on (see updateIcons).
+  { src: "icons/firesnake-off-512.png", base: "icons/firesnake-off", sizes: [16, 32] },
 ];
 
 const TRANSPARENT = { r: 0, g: 0, b: 0, alpha: 0 };
