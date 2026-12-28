@@ -193,6 +193,7 @@ async function checkStatus(): Promise<ProtectionStatuses> {
   }
   statuses.container = config.enabled && config.protections.container ? "applied" : "off";
   await updateBadge(statuses);
+  await updateIcons(statuses);
   broadcastStatuses(statuses);
   return statuses;
 }
@@ -222,7 +223,11 @@ async function updateBadge(statuses: ProtectionStatuses): Promise<void> {
   try {
     await action.setBadgeText({ text: flagged ? "!" : "" });
     await action.setTitle({
-      title: flagged ? "Poison your Trace: a protection was turned off in Firefox's settings" : "Poison your Trace",
+      title: flagged
+        ? "Poison your Trace: a protection was turned off in Firefox's settings"
+        : nothingActive(statuses)
+          ? OFF_TITLE
+          : "Poison your Trace",
     });
     if (flagged) {
       await action.setBadgeBackgroundColor({ color: "#b42318" });
@@ -232,6 +237,54 @@ async function updateBadge(statuses: ProtectionStatuses): Promise<void> {
     console.warn("[poison] could not update the toolbar badge:", err);
   }
 }
+
+const ICON_ON = { 16: "icons/firesnake-16.png", 32: "icons/firesnake-32.png" };
+const ICON_OFF = { 16: "icons/firesnake-off-16.png", 32: "icons/firesnake-off-32.png" };
+const OFF_TITLE = "Poison your Trace: protection is off";
+
+/** True when no protection is on: the master switch is off, or every protection is unticked. */
+function nothingActive(statuses: ProtectionStatuses): boolean {
+  return Object.values(statuses).every((s) => s === "off" || s === "disabled_outside");
+}
+
+// The state the icons currently show, for tabs that navigate between two checks.
+let iconsOff = false;
+
+/**
+ * Show the crossed snakes instead of the ring while no protection is on, in the toolbar and in the
+ * address bar. Never throws: an icon failure must not break the check (Firefox for Android has no
+ * browserAction.setIcon).
+ */
+async function updateIcons(statuses: ProtectionStatuses): Promise<void> {
+  const changed = iconsOff !== nothingActive(statuses);
+  iconsOff = nothingActive(statuses);
+  try {
+    await browser.browserAction?.setIcon?.({ path: iconsOff ? ICON_OFF : ICON_ON });
+    if (!changed) return;
+    const tabs = await browser.tabs.query({});
+    await Promise.all(tabs.map((tab) => (tab.id === undefined ? undefined : updatePageIcon(tab.id))));
+  } catch (err) {
+    console.warn("[poison] could not update the icons:", err);
+  }
+}
+
+/** The address bar icon can only be set per tab. Errors are ignored: the tab may already be closed. */
+async function updatePageIcon(tabId: number): Promise<void> {
+  try {
+    await browser.pageAction?.setIcon?.({ tabId, path: iconsOff ? ICON_OFF : ICON_ON });
+    browser.pageAction?.setTitle?.({
+      tabId,
+      title: iconsOff ? OFF_TITLE : "Poison your Trace, what this site sees",
+    });
+  } catch {
+    // Nothing to update.
+  }
+}
+
+// Firefox resets a tab's address bar icon to the manifest one on navigation, so set it again.
+browser.tabs.onUpdated.addListener((tabId, change) => {
+  if (iconsOff && change.status) void updatePageIcon(tabId);
+});
 
 // True while a background check is waiting in the queue: a burst of triggers (tab switches, our own
 // writes firing onChange) then adds a single check instead of piling them up.
